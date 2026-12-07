@@ -1,0 +1,21 @@
+{
+  "name": "korea-tour-guide",
+  "version": "2.0.0",
+  "private": true,
+  "description": "한국관광공사_국문 관광정보 서비스_GW(KorService2)로 만든 국내 여행지 안내 웹페이지",
+  "main": "server.js",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./public/css/app.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./public/css/app.css --watch",
+    "prestart": "npm run build:css",
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=21.7.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

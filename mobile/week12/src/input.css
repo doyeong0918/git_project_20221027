@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+@source "../public";
+
+@theme {
+  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --color-brand-50: #eef7ff;
+  --color-brand-100: #d9edff;
+  --color-brand-500: #1f7ae0;
+  --color-brand-600: #1663bd;
+  --color-brand-700: #124f96;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+}

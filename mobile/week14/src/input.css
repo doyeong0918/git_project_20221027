@@ -1,0 +1,72 @@
+/* Tailwind CSS v4 입력 파일입니다. `npm run build:css`로 public/css/app.css를 만듭니다. */
+@import "tailwindcss";
+
+/* 클래스 이름을 찾을 파일 위치 */
+@source "../public";
+
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+
+  --color-brand-50: #eefbf7;
+  --color-brand-100: #d5f5ea;
+  --color-brand-200: #aeead8;
+  --color-brand-300: #78d9c0;
+  --color-brand-400: #41c0a3;
+  --color-brand-500: #1fa58a;
+  --color-brand-600: #138570;
+  --color-brand-700: #126b5c;
+  --color-brand-800: #13554b;
+  --color-brand-900: #12463f;
+  --color-brand-950: #062824;
+
+  --color-coral-400: #ff8a6b;
+  --color-coral-500: #f9673f;
+
+  --shadow-soft: 0 10px 30px -12px rgb(15 23 42 / 0.18);
+  --shadow-lift: 0 22px 45px -18px rgb(15 23 42 / 0.35);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-slate-50 font-sans text-slate-800 antialiased;
+  }
+}
+
+@layer components {
+  .chip {
+    @apply inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-600 transition hover:border-brand-300 hover:text-brand-700;
+  }
+  .chip[aria-pressed="true"] {
+    @apply border-brand-600 bg-brand-600 text-white shadow-soft hover:text-white;
+  }
+  .select-box {
+    @apply h-12 w-full appearance-none rounded-2xl border border-slate-200 bg-white pr-10 pl-4 text-[15px] font-medium text-slate-800 shadow-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98];
+  }
+  /* 사용 예: class="btn btn-primary" */
+  .btn-primary {
+    @apply bg-brand-600 text-white shadow-soft hover:bg-brand-700;
+  }
+  .btn-ghost {
+    @apply border border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
+  }
+  .info-row {
+    @apply grid grid-cols-[5.5rem_1fr] gap-3 border-b border-slate-100 py-2.5 text-sm last:border-b-0;
+  }
+  .prose-overview br + br {
+    display: none;
+  }
+}
+
+/* 지도 팝업을 페이지 스타일에 맞춥니다. */
+.leaflet-popup-content-wrapper {
+  border-radius: 14px;
+}
+.leaflet-container {
+  font-family: inherit;
+}

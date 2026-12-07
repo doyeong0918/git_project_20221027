@@ -1,0 +1,11 @@
+# 실제 API 키가 들어가는 파일
+.env
+.env.*
+!.env.example
+
+# 의존성 / 빌드 결과
+node_modules/
+public/styles.css
+
+# 로그
+*.log

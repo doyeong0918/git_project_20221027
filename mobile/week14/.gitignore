@@ -1,0 +1,9 @@
+# 실제 인증키가 들어가는 환경 파일은 Git에 올리지 않습니다.
+.env
+.env.*
+!.env.example
+
+# Node.js 의존성/로그
+node_modules/
+npm-debug.log*
+*.log
