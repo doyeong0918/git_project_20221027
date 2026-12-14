@@ -3,7 +3,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
@@ -174,27 +174,32 @@ async function serveStatic(url, res) {
   }
 }
 
-createServer(async (req, res) => {
+// /api/... 요청 하나를 처리합니다. 로컬 서버와 Vercel 함수(../api/week12.mjs)가 함께 씁니다.
+export async function handleApi(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
   if (req.method !== "GET") return sendJson(res, 405, { error: "GET 요청만 지원합니다." });
+  const handler = routes[url.pathname];
+  if (!handler) return sendJson(res, 404, { error: "존재하지 않는 API 경로입니다." });
+  try {
+    sendJson(res, 200, await handler(url));
+  } catch (err) {
+    const status = err instanceof ApiError ? err.status : 500;
+    if (status === 500) console.error(err);
+    sendJson(res, status, { error: err instanceof ApiError ? err.message : "서버 내부 오류가 발생했습니다." });
+  }
+}
 
-  if (url.pathname.startsWith("/api/")) {
-    const handler = routes[url.pathname];
-    if (!handler) return sendJson(res, 404, { error: "존재하지 않는 API 경로입니다." });
-    try {
-      sendJson(res, 200, await handler(url));
-    } catch (err) {
-      const status = err instanceof ApiError ? err.status : 500;
-      if (status === 500) console.error(err);
-      sendJson(res, status, { error: err instanceof ApiError ? err.message : "서버 내부 오류가 발생했습니다." });
+// `node server.js`로 직접 실행했을 때만 로컬 서버를 켭니다. (Vercel 함수에서 import 할 때는 켜지 않음)
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  createServer(async (req, res) => {
+    const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+    if (url.pathname.startsWith("/api/")) return handleApi(req, res);
+    if (req.method !== "GET") return sendJson(res, 405, { error: "GET 요청만 지원합니다." });
+    serveStatic(url, res);
+  }).listen(PORT, () => {
+    console.log(`경기버스 실시간 서버 실행 중 → http://localhost:${PORT}`);
+    for (const [k, s] of Object.entries(SERVICES)) {
+      console.log(`  ${keyFor(k) ? "✔" : "✘"} ${s.name} (${s.env})`);
     }
-    return;
-  }
-
-  serveStatic(url, res);
-}).listen(PORT, () => {
-  console.log(`경기버스 실시간 서버 실행 중 → http://localhost:${PORT}`);
-  for (const [k, s] of Object.entries(SERVICES)) {
-    console.log(`  ${keyFor(k) ? "✔" : "✘"} ${s.name} (${s.env})`);
-  }
-});
+  });
+}

@@ -1,0 +1,17 @@
+{
+  "name": "mobile-web-sites",
+  "version": "1.0.0",
+  "private": true,
+  "description": "헌혈나눔(메인) + 11·12·14주차 실습 사이트를 Vercel 한 곳에 묶어 배포",
+  "scripts": {
+    "build": "node scripts/build-vercel.mjs",
+    "preview": "node scripts/build-vercel.mjs && node scripts/preview.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

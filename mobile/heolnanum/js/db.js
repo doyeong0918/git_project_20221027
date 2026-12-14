@@ -19,7 +19,7 @@ function dbErrorText(err) {
   var code = (err && err.code) || "";
   var msg = (err && err.message) || "";
   if (code === "P0001" && msg) return msg;   /* DB 트리거가 보낸 안내 문구 (예: 남은 장수 초과) */
-  if (code === "PGRST205" || code === "PGRST202" || code === "42P01" || code === "42883") return "DB가 최신이 아니에요. supabase/schema.sql 을 SQL Editor 에서 다시 실행해 주세요.";
+  if (code === "PGRST205" || code === "PGRST202" || code === "42P01" || code === "42883" || code === "42703") return "DB가 최신이 아니에요. supabase/schema.sql 을 SQL Editor 에서 다시 실행해 주세요.";
   if (code === "PGRST301" || /jwt/i.test(msg)) return "로그인이 만료됐어요. 다시 로그인해 주세요.";
   if (code === "42501") return "권한이 없어요. 다시 로그인해 주세요.";
   if (code === "23514") return "입력한 값이 올바르지 않아요.";
@@ -108,7 +108,10 @@ function dbAddRequest(r) {
     .select(REQUEST_COLS).single().then(unwrap).then(toRequest);
 }
 function dbDeleteRequest(id) {
-  return hnClient.from("help_requests").delete().eq("id", id).then(unwrap);
+  /* 지울 권한이 없으면 아무 행도 안 지워진다 → 성공처럼 보이지 않게 오류로 바꾼다 */
+  return hnClient.from("help_requests").delete().eq("id", id).select("id").then(unwrap).then(function (rows) {
+    if (!rows.length) throw { code: "PGRST116" };
+  });
 }
 /* 관리자: 모든 요청 (최신순) / 승인·반려 */
 function dbAdminListRequests() {
@@ -119,23 +122,72 @@ function dbSetRequestStatus(id, status) {
     .select(REQUEST_COLS).single().then(unwrap).then(toRequest);
 }
 
-/* ── 기부 약속 (내 약속만 보인다. 오래된 것부터: 화면에서 뒤집어 최신순으로 보여줌) ── */
-var PLEDGE_COLS = "id, help_request_id, amount, nickname, message, created_at";
+/* ── 기부 약속 ──
+   method: direct(요청자에게 직접) / institution(기관으로)
+   status: pledged → accepted(요청자 수락·주소 공개, 직접만) → shipped → received, 또는 declined
+   상태 변경은 DB 함수(accept/decline/ship/confirm_pledge)로만 한다 → schema.sql */
+var PLEDGE_COLS = "id, user_id, help_request_id, method, status, tracking, amount, nickname, message, created_at, updated_at";
+var PLEDGE_STATUS = {
+  pledged: "수락 대기", accepted: "주소 받음 · 보낼 차례", shipped: "보냄", received: "전달 완료", declined: "거절됨"
+};
+var PLEDGE_STATUS_INST = { pledged: "보낼 차례", shipped: "보냄 · 수령 확인 대기", received: "기관 수령 완료" };
+var PLEDGE_BADGE = { pledged: "badge-wait", accepted: "badge-wait", shipped: "badge", received: "badge-ok", declined: "badge-no" };
+function pledgeStatusLabel(p) {
+  return (p.method === "institution" ? PLEDGE_STATUS_INST : PLEDGE_STATUS)[p.status] || p.status;
+}
+/* 기관 기부 봉투에 적는 기부번호 (관리자가 받은 우편물과 약속을 맞춰 볼 때 쓴다) */
+function pledgeCode(p) { return "HN-" + p.id.slice(0, 8).toUpperCase(); }
 function toPledge(r) {
-  return { id: r.id, reqId: r.help_request_id, count: r.amount, nick: r.nickname, msg: r.message, at: toDateStr(new Date(r.created_at)) };
+  return {
+    id: r.id, userId: r.user_id, reqId: r.help_request_id, method: r.method, status: r.status, tracking: r.tracking,
+    count: r.amount, nick: r.nickname, msg: r.message, at: toDateStr(new Date(r.created_at)), shipping: null
+  };
+}
+function pledgesFrom(query) {
+  return query.order("created_at", { ascending: true }).then(unwrap).then(function (rows) { return rows.map(toPledge); });
 }
 
-function dbListPledges() {
-  /* help_request_id 가 없는 행 = 예전 버전에서 남은 약속 → 보여주지 않는다 */
-  return hnClient.from("pledges").select(PLEDGE_COLS).not("help_request_id", "is", null).order("created_at", { ascending: true })
-    .then(unwrap).then(function (rows) { return rows.map(toPledge); });
+/* 내가 한 약속 (오래된 것부터: 화면에서 뒤집어 최신순으로 보여줌)
+   help_request_id 가 없는 '직접' 약속 = 예전 버전에서 남은 행 → 보여주지 않는다 */
+function dbListPledges(userId) {
+  return pledgesFrom(hnClient.from("pledges").select(PLEDGE_COLS).eq("user_id", userId)
+    .or("help_request_id.not.is.null,method.eq.institution"));
+}
+/* 내 요청들에 들어온 약속 (요청자가 수락·거절·수령 확인) */
+function dbListIncomingPledges(requestIds) {
+  if (!requestIds.length) return Promise.resolve([]);
+  return pledgesFrom(hnClient.from("pledges").select(PLEDGE_COLS).in("help_request_id", requestIds));
+}
+/* 받을 주소: 기부자 본인과 요청자만 읽힌다 (RLS). pledgeIds 의 것만 { pledgeId: {...} } 로 */
+function dbShippingFor(pledgeIds) {
+  if (!pledgeIds.length) return Promise.resolve({});
+  return hnClient.from("pledge_shipping").select("pledge_id, recipient, phone, address").in("pledge_id", pledgeIds)
+    .then(unwrap).then(function (rows) {
+      var map = {};
+      rows.forEach(function (s) { map[s.pledge_id] = { recipient: s.recipient, phone: s.phone, address: s.address }; });
+      return map;
+    });
 }
 function dbAddPledge(p) {
-  return hnClient.from("pledges").insert({ help_request_id: p.reqId, amount: p.count, nickname: p.nick, message: p.msg })
+  return hnClient.from("pledges")
+    .insert({ help_request_id: p.reqId || null, method: p.method || "direct", amount: p.count, nickname: p.nick, message: p.msg })
     .select(PLEDGE_COLS).single().then(unwrap).then(toPledge);
 }
 function dbDeletePledge(id) {
-  return hnClient.from("pledges").delete().eq("id", id).then(unwrap);
+  return hnClient.from("pledges").delete().eq("id", id).select("id").then(unwrap).then(function (rows) {
+    if (!rows.length) throw { code: "P0001", message: "이미 보낸 약속은 취소할 수 없어요." };
+  });
+}
+function dbAcceptPledge(id, ship) {
+  return hnClient.rpc("accept_pledge", { p_id: id, p_recipient: ship.recipient, p_phone: ship.phone, p_address: ship.address }).then(unwrap);
+}
+function dbDeclinePledge(id) { return hnClient.rpc("decline_pledge", { p_id: id }).then(unwrap); }
+function dbShipPledge(id, tracking) { return hnClient.rpc("ship_pledge", { p_id: id, p_tracking: tracking }).then(unwrap); }
+function dbConfirmPledge(id) { return hnClient.rpc("confirm_pledge", { p_id: id }).then(unwrap); }
+/* 관리자: 기관으로 들어온 기부 (최신순) */
+function dbAdminInstitutionPledges() {
+  return hnClient.from("pledges").select(PLEDGE_COLS).eq("method", "institution").order("created_at", { ascending: false })
+    .then(unwrap).then(function (rows) { return rows.map(toPledge); });
 }
 
 /* ── 혈액 보유량 (관리자가 기준일별로 입력, 누구나 읽기) ── */

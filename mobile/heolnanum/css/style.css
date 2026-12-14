@@ -171,6 +171,8 @@ main.page { flex: 1; width: 100%; }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-outline { background: #fff; color: var(--red); }
+.btn-danger { background: #fff; color: #4b5563; border-color: #cfd4df; }
+.btn-danger:hover { background: #4b5563; color: #fff; border-color: #4b5563; }
 .btn-outline:hover { background: var(--red-soft); color: var(--red-dark); }
 .btn-light { background: #fff; color: var(--red-dark); border-color: #fff; }
 .btn-light:hover { background: var(--cream); border-color: var(--cream); color: var(--red-dark); }
@@ -369,6 +371,26 @@ main.page { flex: 1; width: 100%; }
 .simple-list .grow { flex: 1; min-width: 10rem; }
 .simple-list .sub { color: var(--ink-sub); font-size: 0.8rem; }
 
+/* ── 헌혈증 보내는 방법 (1:1 직접 / 기관) · 받을 주소 상자 · 들어온 약속 ── */
+.ship-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.ship-way { display: flex; flex-direction: column; gap: 0.8rem; padding: 1.2rem 1.3rem; }
+.ship-way h3 { margin: 0; font-size: 1.05rem; color: var(--red-dark); }
+.ship-way > .btn { align-self: flex-start; margin-top: auto; }
+.mini-steps { margin: 0; padding-left: 1.2rem; font-size: 0.88rem; line-height: 1.7; color: var(--ink-sub); }
+.mini-steps b { color: var(--ink); }
+.addr-box { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; margin-top: 0.45rem; padding: 0.7rem 0.85rem; border-radius: 0.65rem; background: var(--bg); font-size: 0.86rem; line-height: 1.6; }
+.addr-box .addr-label { flex-basis: 100%; font-size: 0.74rem; font-weight: 800; color: var(--ink-sub); }
+.addr-box .addr-text { flex: 1; min-width: 12rem; word-break: keep-all; overflow-wrap: anywhere; }
+.addr-private { background: var(--red-soft); }
+.addr-private .addr-label { color: var(--red-dark); }
+.code { font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.02em; }
+.incoming { flex-basis: 100%; margin-top: 0.3rem; padding-top: 0.7rem; border-top: 1px dashed var(--line); }
+.incoming-title { margin-bottom: 0.45rem; font-size: 0.78rem; font-weight: 800; color: var(--ink-sub); }
+.incoming .simple-list li { background: var(--bg); border-color: transparent; }
+.incoming .sub { margin: 0; }
+.check-row { flex-direction: row; align-items: flex-start; gap: 0.5rem; font-size: 0.84rem; line-height: 1.6; color: var(--ink-sub); }
+.check-row input { width: auto; margin-top: 0.25rem; }
+
 dialog { border: 0; border-radius: var(--r-lg); padding: 1.5rem; width: min(27.5rem, calc(100% - 2rem)); font-family: inherit; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
 dialog::backdrop { background: rgba(20, 26, 41, 0.55); }
 dialog h3 { margin: 0 0 0.2rem; font-size: 1.15rem; color: var(--red-dark); }
@@ -481,6 +503,9 @@ details p { margin: 0; padding: 0 1.1rem 1rem; font-size: 0.9rem; line-height: 1
   box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; max-width: calc(100% - 2rem);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* 사이트 이동 바(js/site-nav.js)가 펼쳐져 있으면 그 위로 올린다 */
+body.hn-sitenav-on .toast { bottom: 5.6rem; }
+body.hn-sitenav-on .back-top { bottom: 5.4rem; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
@@ -503,7 +528,7 @@ details p { margin: 0; padding: 0 1.1rem 1rem; font-size: 0.9rem; line-height: 1
   .slide h1 { font-size: 1.6rem; }
   .slide-art { display: none; }
   .carousel-ctrl { padding-left: 1.5rem; }
-  .steps, .type-grid, .footer-grid { grid-template-columns: 1fr; }
+  .steps, .type-grid, .footer-grid, .ship-ways { grid-template-columns: 1fr; }
   .info-row { grid-template-columns: 1fr; gap: 0.3rem; }
   .ref-site-list { grid-template-columns: 1fr; }
   .footer-bottom .legal { margin-left: 0; }

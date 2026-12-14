@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "regions": ["icn1"],
+  "redirects": [
+    { "source": "/week11/11th", "destination": "/week11/11th/", "permanent": false },
+    { "source": "/week11/11th_2", "destination": "/week11/11th_2/", "permanent": false },
+    { "source": "/week12", "destination": "/week12/", "permanent": false },
+    { "source": "/week14", "destination": "/week14/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/week12/api/:path*", "destination": "/api/week12?__path=:path*" },
+    { "source": "/week14/api/:path*", "destination": "/api/week14?__path=:path*" }
+  ]
+}

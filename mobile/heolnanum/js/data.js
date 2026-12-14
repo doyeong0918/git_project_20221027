@@ -1,6 +1,17 @@
 /* 여러 페이지가 함께 쓰는 화면 부품: 기부 요청 카드, 혈액 보유 대시보드 (common.js 다음에 로드)
    → 데이터는 모두 Supabase DB에서 온다 (db.js) */
 var MYTYPE_KEY = "hn_mytype";
+
+/* 기관 기부 받는 곳 (헌혈나눔 운영 기관). 주소가 바뀌면 여기만 고치면 된다 */
+var INSTITUTION = {
+  name: "장안대학교 헌혈나눔",
+  zip: "18331",
+  address: "경기도 화성시 봉담읍 삼천병마로 1182 장안대학교",
+  recipient: "담당자 앞"
+};
+function institutionAddressText() {
+  return "(" + INSTITUTION.zip + ") " + INSTITUTION.address + " · " + INSTITUTION.name + " " + INSTITUTION.recipient;
+}
 var GAUGE_MAX_DAYS = 7;
 
 /* 혈액관리본부 혈액수급 위기단계: 5일분 미만 관심 · 3일분 미만 주의 · 2일분 미만 경계 · 1일분 미만 심각 */

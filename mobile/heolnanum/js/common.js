@@ -6,7 +6,7 @@ var SITE_TAGLINE = "헌혈증은 나누고, 헌혈 주기는 챙기고";
 var NAV_ITEMS = [
   { id: "home",   href: "index.html",  label: "홈", sub: [["서비스 소개", "#about"], ["이용 방법", "#how"], ["참조링크", "#links"]] },
   { id: "match",  href: "match.html",  label: "기부 매칭", title: "헌혈증 기부 매칭", tagline: "나누고 싶은 마음과 필요한 손길을 이어드려요",
-    sub: [["기부 전 확인", "#guide"], ["기부 요청 목록", "#requests"], ["내 기부 약속", "#my-pledges"], ["도움 요청하기", "#request-form"]] },
+    sub: [["기부 전 확인", "#guide"], ["보내는 방법", "#how-to-send"], ["기부 요청 목록", "#requests"], ["내 기부 약속", "#my-pledges"], ["도움 요청하기", "#request-form"]] },
   { id: "record", href: "record.html", label: "내 헌혈", title: "내 헌혈 관리", tagline: "다음 헌혈 가능일을 계산하고 기록을 모아보세요",
     sub: [["다음 가능일", "#next"], ["기록 추가", "#add"], ["기록 목록", "#history"]] },
   { id: "status", href: "status.html", label: "혈액 현황", title: "혈액 보유 현황", tagline: "부족한 혈액형을 한눈에 확인해요",

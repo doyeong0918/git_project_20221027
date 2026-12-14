@@ -19,7 +19,7 @@ const num = (v) => {
 
 async function api(path, params = {}) {
   const qs = new URLSearchParams(params).toString();
-  const res = await fetch(`/api/${path}${qs ? `?${qs}` : ""}`);
+  const res = await fetch(`api/${path}${qs ? `?${qs}` : ""}`);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `요청 실패 (HTTP ${res.status})`);
   return data;

@@ -30,11 +30,31 @@ function renderRequests() {
     return requestRowHtml(r, statusBtn(r.id, "approved", "승인") + statusBtn(r.id, "rejected", "반려", true));
   }).join("") : '<li class="empty" style="display:block">검수할 요청이 없어요.</li>';
   doneEl.innerHTML = done.length ? done.map(function (r) {
+    /* 삭제는 공개를 멈춘(반려된) 요청만 → 공개 중인 요청을 실수로 지우지 않게 */
     return requestRowHtml(r, r.status === "approved"
       ? statusBtn(r.id, "rejected", "공개 중지", true)
-      : statusBtn(r.id, "approved", "다시 승인", true));
+      : statusBtn(r.id, "approved", "다시 승인", true) +
+        '<button type="button" class="btn btn-small btn-danger" data-delete="' + r.id + '">삭제</button>');
   }).join("") : '<li class="empty" style="display:block">아직 처리한 요청이 없어요.</li>';
 }
+
+/* 도움 요청 삭제 (관리자): 이 요청에 들어온 기부 약속과 받을 주소도 함께 지워진다 (DB cascade) */
+doneEl.addEventListener("click", function (e) {
+  var btn = e.target.closest("[data-delete]");
+  if (!btn) return;
+  var id = btn.getAttribute("data-delete");
+  var r = allRequests.filter(function (x) { return x.id === id; })[0];
+  if (!confirm("'" + r.alias + "' 요청을 삭제할까요?\n이 요청에 들어온 기부 약속과 주소 정보도 함께 지워지고, 되돌릴 수 없어요.")) return;
+  btn.disabled = true;
+  dbDeleteRequest(id).then(function () {
+    allRequests = allRequests.filter(function (x) { return x.id !== id; });
+    renderRequests();
+    showToast("요청을 삭제했어요.");
+  }).catch(function (err) {
+    btn.disabled = false;
+    showToast(dbErrorText(err));
+  });
+});
 
 function onStatusClick(e) {
   var btn = e.target.closest("[data-status]");
@@ -57,6 +77,45 @@ function onStatusClick(e) {
 }
 pendingEl.addEventListener("click", onStatusClick);
 doneEl.addEventListener("click", onStatusClick);
+
+/* ── 기관 기부: 기부번호로 우편물을 맞춰 보고 수령 확인 ── */
+var instSection = document.getElementById("inst");
+var instWaitEl = document.getElementById("inst-wait-list");
+var instDoneEl = document.getElementById("inst-done-list");
+var instPledges = [];
+
+function instRowHtml(p, button) {
+  return '<li><div class="grow"><strong class="code">' + pledgeCode(p) + "</strong> · " + escapeHtml(p.nick) + " · " + p.count + "장" +
+    '<div class="sub">' + escapeHtml(p.at) + " 약속" + (p.tracking ? " · 송장 " + escapeHtml(p.tracking) : "") +
+    (p.msg ? " — " + escapeHtml(p.msg) : "") + "</div></div>" +
+    '<span class="badge ' + PLEDGE_BADGE[p.status] + '">' + escapeHtml(pledgeStatusLabel(p)) + "</span>" + button + "</li>";
+}
+function renderInst() {
+  var wait = instPledges.filter(function (p) { return p.status !== "received"; });
+  var done = instPledges.filter(function (p) { return p.status === "received"; });
+  var total = done.reduce(function (s, p) { return s + p.count; }, 0);
+  instWaitEl.innerHTML = wait.length ? wait.map(function (p) {
+    return instRowHtml(p, '<button type="button" class="btn btn-small" data-inst-confirm="' + p.id + '">받았어요</button>');
+  }).join("") : '<li class="empty" style="display:block">받을 예정인 기관 기부가 없어요.</li>';
+  instDoneEl.innerHTML = done.length
+    ? '<li class="sub" style="border:0;padding:0 0.2rem">지금까지 받은 헌혈증 ' + total + "장</li>" +
+      done.map(function (p) { return instRowHtml(p, ""); }).join("")
+    : '<li class="empty" style="display:block">아직 받은 기관 기부가 없어요.</li>';
+}
+instWaitEl.addEventListener("click", function (e) {
+  var btn = e.target.closest("[data-inst-confirm]");
+  if (!btn) return;
+  var id = btn.getAttribute("data-inst-confirm");
+  btn.disabled = true;
+  dbConfirmPledge(id).then(function () {
+    instPledges.forEach(function (p) { if (p.id === id) p.status = "received"; });
+    renderInst();
+    showToast("수령 완료로 바꿨어요.");
+  }).catch(function (err) {
+    btn.disabled = false;
+    showToast(dbErrorText(err));
+  });
+});
 
 function fillStockForm(stock) {
   document.getElementById("st-date").value = toDateStr(today());
@@ -91,6 +150,7 @@ stockForm.addEventListener("submit", function (e) {
 
 function initAdmin() {
   reviewEl.hidden = true;
+  instSection.hidden = true;
   stockSection.hidden = true;
   gateEl.innerHTML = "";
   var unavailable = authUnavailableMessage();
@@ -104,12 +164,16 @@ function initAdmin() {
         return;
       }
       pendingEl.innerHTML = '<li class="empty" style="display:block">불러오는 중…</li>';
+      instWaitEl.innerHTML = '<li class="empty" style="display:block">불러오는 중…</li>';
       reviewEl.hidden = false;
+      instSection.hidden = false;
       stockSection.hidden = false;
-      return Promise.all([dbAdminListRequests(), dbLatestStock()]).then(function (res) {
+      return Promise.all([dbAdminListRequests(), dbLatestStock(), dbAdminInstitutionPledges()]).then(function (res) {
         allRequests = res[0];
         renderRequests();
         fillStockForm(res[1]);
+        instPledges = res[2];
+        renderInst();
       });
     });
   }).catch(function (err) {

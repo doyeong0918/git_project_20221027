@@ -166,10 +166,42 @@ $$;
 create index if not exists pledges_user_idx    on public.pledges (user_id, created_at);
 create index if not exists pledges_request_idx on public.pledges (help_request_id);
 
+-- 헌혈증 전달 방법과 진행 상태 (예전 버전 DB 업그레이드: 기존 약속은 '1:1 직접 · 수락 대기'가 된다)
+--  · method  direct      = 요청자에게 직접 (요청자가 수락하면 받을 주소가 그 기부자에게만 보인다)
+--            institution = 기관(장안대학교)으로 보내기 (특정 요청 없이, 관리자가 받은 뒤 필요한 곳에 전달)
+--  · status  pledged(약속) → accepted(요청자 수락·주소 공개, 직접만) → shipped(보냄) → received(받음)
+--            declined(요청자가 거절) — 거절된 약속은 진행률에 세지 않는다
+alter table public.pledges add column if not exists method text not null default 'direct'
+  check (method in ('direct', 'institution'));
+alter table public.pledges add column if not exists status text not null default 'pledged'
+  check (status in ('pledged', 'accepted', 'shipped', 'received', 'declined'));
+alter table public.pledges add column if not exists tracking text not null default ''
+  check (char_length(tracking) <= 40);
+alter table public.pledges add column if not exists updated_at timestamptz not null default now();
+
 alter table public.pledges enable row level security;
-drop policy if exists "pledges_own" on public.pledges;
-create policy "pledges_own" on public.pledges
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "pledges_own" on public.pledges;   -- 예전 정책(본인만 모든 작업) 제거
+
+-- 읽기: 약속한 본인, 그 요청을 올린 사람(누가 몇 장 약속했는지 보고 수락·거절), 관리자(기관 기부 수령 확인)
+drop policy if exists "pledges_read" on public.pledges;
+create policy "pledges_read" on public.pledges
+  for select to authenticated using (
+    auth.uid() = user_id
+    or public.is_admin()
+    or exists (select 1 from public.help_requests r where r.id = help_request_id and r.user_id = auth.uid())
+  );
+
+-- 약속: 회원 본인 이름으로만 (상태는 아래 트리거가 '약속'으로 고정)
+drop policy if exists "pledges_insert_own" on public.pledges;
+create policy "pledges_insert_own" on public.pledges
+  for insert to authenticated with check (auth.uid() = user_id);
+
+-- 취소: 본인이, 아직 보내기 전(약속·수락됨)이거나 거절된 약속만. 수락 뒤 취소하면 받은 주소도 함께 지워진다
+drop policy if exists "pledges_delete_own" on public.pledges;
+create policy "pledges_delete_own" on public.pledges
+  for delete to authenticated using (auth.uid() = user_id and status in ('pledged', 'accepted', 'declined'));
+
+-- 수정 정책은 없다: 상태 변경은 아래 함수들(accept/decline/ship/confirm)로만 → 순서를 건너뛰거나 남의 약속을 바꿀 수 없다
 
 -- 약속을 넣기 전에 검사: 승인된 요청인지, 내 요청이 아닌지, 남은 장수를 넘지 않는지
 -- (다른 사람 약속까지 합산해야 해서 security definer 로 실행. 요청 행을 잠가 동시에 넘치는 것도 막는다)
@@ -183,6 +215,21 @@ declare
   req    record;
   total  int;
 begin
+  new.status     := 'pledged';
+  new.tracking   := '';
+  new.updated_at := now();
+
+  -- 기관 기부: 특정 요청과 묶지 않는다
+  if new.method = 'institution' then
+    if new.help_request_id is not null then
+      raise exception '기관 기부는 특정 요청 없이 접수돼요.';
+    end if;
+    return new;
+  end if;
+
+  if new.help_request_id is null then
+    raise exception '기부할 요청을 골라 주세요.';
+  end if;
   select id, user_id, need, status into req
     from public.help_requests where id = new.help_request_id for update;
   if not found or req.status <> 'approved' then
@@ -191,7 +238,8 @@ begin
   if req.user_id = new.user_id then
     raise exception '내가 올린 요청에는 기부할 수 없어요.';
   end if;
-  select coalesce(sum(amount), 0) into total from public.pledges where help_request_id = new.help_request_id;
+  select coalesce(sum(amount), 0) into total from public.pledges
+   where help_request_id = new.help_request_id and status <> 'declined';
   if total + new.amount > req.need then
     raise exception '남은 장수(%장)보다 많이 약속할 수 없어요.', req.need - total;
   end if;
@@ -215,8 +263,136 @@ as $$
   select p.help_request_id, sum(p.amount)::int
     from public.pledges p
     join public.help_requests r on r.id = p.help_request_id
-   where r.status = 'approved'
+   where r.status = 'approved' and p.status <> 'declined'
    group by p.help_request_id;
+$$;
+
+-- 받을 주소: 요청자가 약속을 '수락'할 때 적고, 그 약속을 한 기부자와 요청자 본인만 볼 수 있다
+--  · 공개 목록·관리자 화면 어디에도 나오지 않는다
+--  · 요청자가 '받았어요'를 누르거나, 약속이 취소·요청이 삭제되면 함께 지워진다
+create table if not exists public.pledge_shipping (
+  pledge_id   uuid primary key references public.pledges (id) on delete cascade,
+  recipient   text not null check (char_length(recipient) between 1 and 20),
+  phone       text not null default '' check (char_length(phone) <= 20),
+  address     text not null check (char_length(address) between 5 and 200),
+  created_at  timestamptz not null default now()
+);
+alter table public.pledge_shipping enable row level security;
+
+drop policy if exists "pledge_shipping_read" on public.pledge_shipping;
+create policy "pledge_shipping_read" on public.pledge_shipping
+  for select to authenticated using (
+    exists (
+      select 1 from public.pledges p
+        join public.help_requests r on r.id = p.help_request_id
+       where p.id = pledge_id and (p.user_id = auth.uid() or r.user_id = auth.uid())
+    )
+  );
+-- 쓰기 정책은 없다: accept_pledge 함수만 넣고, confirm_pledge 함수(와 cascade)만 지운다
+
+-- 요청자: 들어온 약속 수락 + 받을 주소 전달 (pledged → accepted)
+create or replace function public.accept_pledge(p_id uuid, p_recipient text, p_phone text, p_address text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  p record;
+begin
+  select pl.status, r.user_id as owner into p
+    from public.pledges pl join public.help_requests r on r.id = pl.help_request_id
+   where pl.id = p_id and pl.method = 'direct'
+     for update of pl;
+  if not found or p.owner is distinct from auth.uid() then
+    raise exception '내 요청에 들어온 약속만 수락할 수 있어요.';
+  end if;
+  if p.status <> 'pledged' then
+    raise exception '이미 처리된 약속이에요. 새로고침해 주세요.';
+  end if;
+  insert into public.pledge_shipping (pledge_id, recipient, phone, address)
+  values (p_id, trim(p_recipient), trim(coalesce(p_phone, '')), trim(p_address));
+  update public.pledges set status = 'accepted', updated_at = now() where id = p_id;
+end;
+$$;
+
+-- 요청자: 들어온 약속 거절 (pledged → declined, 진행률에서 빠진다)
+create or replace function public.decline_pledge(p_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  p record;
+begin
+  select pl.status, r.user_id as owner into p
+    from public.pledges pl join public.help_requests r on r.id = pl.help_request_id
+   where pl.id = p_id
+     for update of pl;
+  if not found or p.owner is distinct from auth.uid() then
+    raise exception '내 요청에 들어온 약속만 거절할 수 있어요.';
+  end if;
+  if p.status <> 'pledged' then
+    raise exception '수락 대기 중인 약속만 거절할 수 있어요.';
+  end if;
+  update public.pledges set status = 'declined', updated_at = now() where id = p_id;
+end;
+$$;
+
+-- 기부자: 보냈어요 (직접: accepted → shipped / 기관: pledged → shipped). 송장번호는 선택
+create or replace function public.ship_pledge(p_id uuid, p_tracking text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  p record;
+begin
+  select user_id, method, status into p from public.pledges where id = p_id for update;
+  if not found or p.user_id is distinct from auth.uid() then
+    raise exception '내 약속만 바꿀 수 있어요.';
+  end if;
+  if p.method = 'direct' and p.status = 'pledged' then
+    raise exception '요청자가 수락해야 받을 주소가 보이고 보낼 수 있어요.';
+  end if;
+  if (p.method = 'direct' and p.status <> 'accepted') or (p.method = 'institution' and p.status <> 'pledged') then
+    raise exception '이미 처리된 약속이에요. 새로고침해 주세요.';
+  end if;
+  update public.pledges
+     set status = 'shipped', tracking = left(trim(coalesce(p_tracking, '')), 40), updated_at = now()
+   where id = p_id;
+end;
+$$;
+
+-- 받았어요 (직접: 요청자가 shipped → received, 받을 주소 삭제 / 기관: 관리자가 pledged·shipped → received)
+create or replace function public.confirm_pledge(p_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  p record;
+begin
+  select pl.method, pl.status, r.user_id as owner into p
+    from public.pledges pl left join public.help_requests r on r.id = pl.help_request_id
+   where pl.id = p_id
+     for update of pl;
+  if not found then
+    raise exception '찾을 수 없는 약속이에요.';
+  end if;
+  if p.method = 'direct' then
+    if p.owner is distinct from auth.uid() then raise exception '요청한 분만 수령을 확인할 수 있어요.'; end if;
+    if p.status <> 'shipped' then raise exception '기부자가 보낸 뒤에 수령을 확인할 수 있어요.'; end if;
+  else
+    if not public.is_admin() then raise exception '기관 기부는 관리자만 수령을 확인할 수 있어요.'; end if;
+    if p.status not in ('pledged', 'shipped') then raise exception '이미 처리된 약속이에요.'; end if;
+  end if;
+  update public.pledges set status = 'received', updated_at = now() where id = p_id;
+  delete from public.pledge_shipping where pledge_id = p_id;   -- 다 받았으니 주소는 남기지 않는다
+end;
 $$;
 
 
@@ -377,6 +553,7 @@ grant select, insert, update, delete on public.donation_records to authenticated
 grant select                         on public.help_requests    to anon;
 grant select, insert, update, delete on public.help_requests    to authenticated;
 grant select, insert, update, delete on public.pledges          to authenticated;
+grant select                         on public.pledge_shipping  to authenticated;
 grant select                         on public.blood_stock      to anon, authenticated;
 grant insert, update, delete         on public.blood_stock      to authenticated;
 grant select                         on public.posts            to anon, authenticated;
@@ -385,6 +562,15 @@ grant select                         on public.comments         to anon, authent
 grant insert, update, delete         on public.comments         to authenticated;
 grant execute on function public.is_admin()      to anon, authenticated;
 grant execute on function public.pledge_totals() to anon, authenticated;
+-- 상태 변경 함수: 비로그인은 쓸 수 없다 (Postgres 는 함수를 기본으로 모두에게 열어 두므로 먼저 닫는다)
+revoke execute on function public.accept_pledge(uuid, text, text, text) from public, anon;
+revoke execute on function public.decline_pledge(uuid)                  from public, anon;
+revoke execute on function public.ship_pledge(uuid, text)               from public, anon;
+revoke execute on function public.confirm_pledge(uuid)                  from public, anon;
+grant  execute on function public.accept_pledge(uuid, text, text, text) to authenticated;
+grant  execute on function public.decline_pledge(uuid)                  to authenticated;
+grant  execute on function public.ship_pledge(uuid, text)               to authenticated;
+grant  execute on function public.confirm_pledge(uuid)                  to authenticated;
 
 
 -- ============================================================

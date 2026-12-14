@@ -1,0 +1,6 @@
+# Vercel 배포 묶음 (npm run build 결과) / 의존성 / Vercel CLI 설정
+dist/
+node_modules/
+.vercel/
+.env
+.env.*

@@ -4,14 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>헌혈나눔 - 기부 매칭</title>
-<link rel="stylesheet" href="css/style.css?v=20261118b">
+<link rel="stylesheet" href="css/style.css?v=20261210d">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" defer></script>
-<script src="js/supabase-config.js?v=20261118b" defer></script>
-<script src="js/common.js?v=20261118b" defer></script>
-<script src="js/auth.js?v=20261118b" defer></script>
-<script src="js/db.js?v=20261118b" defer></script>
-<script src="js/data.js?v=20261118b" defer></script>
-<script src="js/match.js?v=20261118b" defer></script>
+<script src="js/supabase-config.js?v=20261210d" defer></script>
+<script src="js/common.js?v=20261210d" defer></script>
+<script src="js/auth.js?v=20261210d" defer></script>
+<script src="js/db.js?v=20261210d" defer></script>
+<script src="js/data.js?v=20261210d" defer></script>
+<script src="js/match.js?v=20261210d" defer></script>
+<script src="js/site-nav.js?v=20261210d" defer></script>
 </head>
 <body data-page="match">
 
@@ -32,6 +33,37 @@
       <div class="notice" style="margin-top:1rem">
         <strong>안내</strong> · 아래 목록에는 회원이 남긴 도움 요청 중 <strong>관리자 검수를 거친 요청만</strong> 공개돼요.
         진행률은 모든 회원의 기부 약속을 합친 값이에요.
+      </div>
+    </section>
+
+    <section id="how-to-send">
+      <h2>헌혈증 보내는 방법</h2>
+      <p class="lead" style="margin-bottom:1.1rem">두 가지 중 편한 방법을 고르세요. 어느 쪽이든 <strong>주소·연락처는 공개 목록에 올라가지 않아요.</strong></p>
+      <div class="ship-ways">
+        <article class="card ship-way">
+          <h3>1:1로 직접 보내기</h3>
+          <ol class="mini-steps">
+            <li>아래 기부 요청에서 <b>헌혈증 기부하기</b>로 약속해요.</li>
+            <li>요청자가 수락하면 <b>받을 주소가 나에게만</b> 보여요.</li>
+            <li>등기우편이나 택배로 보내고 <b>보냈어요</b>를 눌러요. (송장번호 선택)</li>
+            <li>요청자가 <b>받았어요</b>를 누르면 끝! 주소는 그때 자동으로 지워져요.</li>
+          </ol>
+          <a class="btn btn-outline" href="#requests">기부 요청 보러가기</a>
+        </article>
+        <article class="card ship-way">
+          <h3>기관으로 보내기</h3>
+          <ol class="mini-steps">
+            <li><b>기관에 기부 약속하기</b>를 누르면 기부번호가 나와요.</li>
+            <li>봉투에 <b>기부번호</b>를 적어 아래 주소로 보내요.</li>
+            <li>기관이 받으면 <b>수령 완료</b>로 바뀌고, 모인 헌혈증은 필요한 분께 전달돼요.</li>
+          </ol>
+          <div class="addr-box">
+            <div class="addr-label">보내실 곳</div>
+            <div class="addr-text" id="inst-addr"></div>
+            <button type="button" class="btn btn-outline btn-small" id="inst-copy">주소 복사</button>
+          </div>
+          <button type="button" class="btn" id="inst-donate">기관에 기부 약속하기</button>
+        </article>
       </div>
     </section>
 
@@ -110,8 +142,9 @@
 
 <dialog id="donate-dialog">
   <form id="donate-form" novalidate>
-    <h3>헌혈증 기부하기</h3>
+    <h3 id="donate-title">헌혈증 기부하기</h3>
     <p class="hint" id="donate-target"></p>
+    <p class="hint" id="donate-how"></p>
     <div class="form-grid">
       <div class="field">
         <label for="df-nick">닉네임</label>
@@ -130,6 +163,56 @@
     <div class="form-actions">
       <button type="submit" class="btn">기부 약속하기</button>
       <button type="button" class="btn btn-outline" id="donate-cancel">취소</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 요청자: 약속 수락 + 받을 주소 (이 기부자에게만 보인다) -->
+<dialog id="accept-dialog">
+  <form id="accept-form" novalidate>
+    <h3>약속 수락하고 주소 알려주기</h3>
+    <p class="hint" id="accept-target"></p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="af-name">받는 분</label>
+        <input id="af-name" type="text" maxlength="20" autocomplete="name" placeholder="예: 홍길동">
+      </div>
+      <div class="field">
+        <label for="af-phone">연락처 (선택)</label>
+        <input id="af-phone" type="tel" maxlength="20" autocomplete="tel" placeholder="택배라면 적어 주세요">
+      </div>
+      <div class="field full">
+        <label for="af-addr">받을 주소</label>
+        <textarea id="af-addr" maxlength="200" autocomplete="street-address" placeholder="우편번호와 상세 주소까지 적어 주세요"></textarea>
+      </div>
+      <label class="field full check-row">
+        <input id="af-agree" type="checkbox">
+        <span>이 정보는 <b>이 기부자에게만</b> 보이고, <b>받았어요</b>를 누르면 바로 지워지는 데 동의해요.</span>
+      </label>
+    </div>
+    <p id="af-error" class="form-msg error" role="alert"></p>
+    <div class="form-actions">
+      <button type="submit" class="btn">수락하고 주소 보내기</button>
+      <button type="button" class="btn btn-outline" data-close>취소</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 기부자: 보냈어요 (송장번호는 선택) -->
+<dialog id="ship-dialog">
+  <form id="ship-form" novalidate>
+    <h3>헌혈증을 보냈어요</h3>
+    <p class="hint" id="ship-target"></p>
+    <div class="form-grid one-col">
+      <div class="field">
+        <label for="sf-tracking">송장·등기번호 (선택)</label>
+        <input id="sf-tracking" type="text" maxlength="40" placeholder="예: CJ대한통운 1234-5678-9012">
+      </div>
+    </div>
+    <p id="sf-error" class="form-msg error" role="alert"></p>
+    <div class="form-actions">
+      <button type="submit" class="btn">보냈어요</button>
+      <button type="button" class="btn btn-outline" data-close>취소</button>
     </div>
   </form>
 </dialog>

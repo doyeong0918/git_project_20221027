@@ -4,13 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>헌혈나눔 - 관리</title>
-<link rel="stylesheet" href="css/style.css?v=20261118b">
+<link rel="stylesheet" href="css/style.css?v=20261210d">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" defer></script>
-<script src="js/supabase-config.js?v=20261118b" defer></script>
-<script src="js/common.js?v=20261118b" defer></script>
-<script src="js/auth.js?v=20261118b" defer></script>
-<script src="js/db.js?v=20261118b" defer></script>
-<script src="js/admin.js?v=20261118b" defer></script>
+<script src="js/supabase-config.js?v=20261210d" defer></script>
+<script src="js/common.js?v=20261210d" defer></script>
+<script src="js/auth.js?v=20261210d" defer></script>
+<script src="js/db.js?v=20261210d" defer></script>
+<script src="js/admin.js?v=20261210d" defer></script>
+<script src="js/site-nav.js?v=20261210d" defer></script>
 </head>
 <body data-page="admin">
 
@@ -26,6 +27,15 @@
       <ul id="pending-list" class="simple-list"></ul>
       <h3 style="margin:1.4rem 0 0.6rem">처리한 요청</h3>
       <ul id="done-list" class="simple-list"></ul>
+    </section>
+
+    <section id="inst" hidden>
+      <h2>기관 기부 수령 확인</h2>
+      <p class="lead" style="margin-bottom:1rem">장안대학교로 온 우편물의 <strong>기부번호</strong>를 보고 맞는 약속에 <strong>받았어요</strong>를 눌러 주세요. 기부자 화면이 '기관 수령 완료'로 바뀌어요.</p>
+      <h3 style="margin-bottom:0.6rem">받을 예정</h3>
+      <ul id="inst-wait-list" class="simple-list"></ul>
+      <h3 style="margin:1.4rem 0 0.6rem">받은 기부</h3>
+      <ul id="inst-done-list" class="simple-list"></ul>
     </section>
 
     <section id="stock" hidden>

@@ -204,7 +204,7 @@ function renderSetupGuide() {
 
 async function loadRegions() {
   try {
-    const { regions } = await getJson("/api/regions");
+    const { regions } = await getJson("api/regions");
     el.region.replaceChildren(h("option", { value: "", text: "전국" }), ...regions.map((region) => h("option", { value: region.code, text: region.name })));
   } catch (error) {
     notice("warn", "지역 목록을 불러오지 못했습니다.", error.message);
@@ -216,7 +216,7 @@ async function loadDistricts(regn) {
   el.district.disabled = true;
   if (!regn) return;
   try {
-    const { regions } = await getJson(`/api/regions?regn=${encodeURIComponent(regn)}`);
+    const { regions } = await getJson(`api/regions?regn=${encodeURIComponent(regn)}`);
     // 세종특별자치시(36110)처럼 시군구가 없는 곳은 자기 자신만 돌아오므로 빼고, 남는 게 없으면 선택을 막습니다.
     const districts = regions.filter((region) => region.code !== regn);
     // 구가 딸린 시(예: 수원시)는 "수원시 전체"로 보여 줍니다. 서버가 아래 구들을 모두 합쳐서 찾아 줍니다.
@@ -295,9 +295,9 @@ async function loadList({ reset = false } = {}) {
   el.more.textContent = "불러오는 중…";
 
   const params = new URLSearchParams({ type: state.type, page: String(state.page), rows: String(PAGE_ROWS) });
-  let endpoint = "/api/list";
+  let endpoint = "api/list";
   if (state.nearby) {
-    endpoint = "/api/nearby";
+    endpoint = "api/nearby";
     params.set("lat", String(state.nearby.lat));
     params.set("lng", String(state.nearby.lng));
     params.set("radius", "10000");
@@ -466,7 +466,7 @@ function openDetail(item) {
   if (detailMap) { detailMap.remove(); detailMap = null; }
 
   const type = item.typeId || "12";
-  getJson(`/api/detail/${encodeURIComponent(item.id)}?type=${encodeURIComponent(type)}`)
+  getJson(`api/detail/${encodeURIComponent(item.id)}?type=${encodeURIComponent(type)}`)
     .then((detail) => { if (requestId === detailRequest) renderDetail(detail); })
     .catch((error) => {
       if (requestId !== detailRequest) return;
@@ -725,7 +725,7 @@ async function init() {
   renderChips();
   let status;
   try {
-    status = await getJson("/api/status");
+    status = await getJson("api/status");
   } catch {
     setStatus("서버 연결 안 됨", "error");
     notice("error", "서버에 연결할 수 없습니다.", "week14 폴더에서 npm start로 서버를 실행한 뒤 http://localhost:3014 로 접속해 주세요. (index.html 파일을 직접 열면 동작하지 않습니다.)");

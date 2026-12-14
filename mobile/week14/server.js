@@ -538,7 +538,8 @@ async function serveStatic(url, response) {
   response.end(content);
 }
 
-const server = http.createServer(async (request, response) => {
+// 요청 하나를 처리합니다. 로컬 서버와 Vercel 함수(../api/week14.js)가 함께 씁니다.
+async function handleRequest(request, response) {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   try {
     if (request.method !== "GET") throw new HttpError(405, "GET 요청만 지원합니다.");
@@ -555,20 +556,27 @@ const server = http.createServer(async (request, response) => {
       code: known ? error.code : undefined,
     });
   }
-});
+}
 
-server.on("error", (error) => {
-  if (error.code === "EADDRINUSE") {
-    console.error(`포트 ${PORT}을(를) 이미 사용 중입니다. .env에 PORT=다른번호 를 넣거나 실행 중인 서버를 종료해 주세요.`);
-  } else {
-    console.error("[server] 서버 오류:", error.message);
-  }
-  process.exit(1);
-});
+module.exports = { handleRequest };
 
-server.listen(PORT, () => {
-  console.log(`여행 안내 서버 실행 중: http://localhost:${PORT}`);
-  if (!SERVICE_KEY) {
-    console.warn("TOUR_API_KEY가 비어 있습니다. .env에 공공데이터포털 인증키를 넣고 서버를 다시 시작하세요.");
-  }
-});
+// `node server.js`로 직접 실행했을 때만 로컬 서버를 켭니다. (Vercel 함수에서 require 할 때는 켜지 않음)
+if (require.main === module) {
+  const server = http.createServer(handleRequest);
+
+  server.on("error", (error) => {
+    if (error.code === "EADDRINUSE") {
+      console.error(`포트 ${PORT}을(를) 이미 사용 중입니다. .env에 PORT=다른번호 를 넣거나 실행 중인 서버를 종료해 주세요.`);
+    } else {
+      console.error("[server] 서버 오류:", error.message);
+    }
+    process.exit(1);
+  });
+
+  server.listen(PORT, () => {
+    console.log(`여행 안내 서버 실행 중: http://localhost:${PORT}`);
+    if (!SERVICE_KEY) {
+      console.warn("TOUR_API_KEY가 비어 있습니다. .env에 공공데이터포털 인증키를 넣고 서버를 다시 시작하세요.");
+    }
+  });
+}
