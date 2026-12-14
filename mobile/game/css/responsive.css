@@ -1,0 +1,43 @@
+/* =====================================================================
+   [NEW] 화면 크기와 접근성 - 앞 파일의 값을 덮어쓰므로 항상 마지막에 불러옵니다
+   ===================================================================== */
+
+/* [NEW] 작은 화면 */
+@media (max-width: 560px) {
+  :root {
+    --slot-size: calc((100vw - 24px) / 9);
+  }
+
+  .item-slot .item-count {
+    font-size: 12px;
+  }
+
+  .item-slot .slot-number {
+    display: none;
+  }
+}
+
+@media (max-height: 480px) {
+  :root {
+    --slot-size: 42px;
+  }
+
+  #joystick {
+    bottom: 60px;
+  }
+
+  #jumpButton {
+    bottom: 64px;
+  }
+
+  #bagButton {
+    bottom: 142px;
+  }
+}
+
+/* [NEW] 움직임 줄이기를 켠 사용자를 위한 설정 */
+@media (prefers-reduced-motion: reduce) {
+  .animate__animated {
+    animation-duration: 1ms !important;
+  }
+}

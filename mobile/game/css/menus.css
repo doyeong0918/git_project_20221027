@@ -1,0 +1,76 @@
+/* =====================================================================
+   [NEW] 메뉴 안의 내용 - 10단계 달성표, 조작법, 결과, 설정
+   ===================================================================== */
+
+/* [NEW] 10단계 달성표 */
+.stage-item {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgb(16 26 48 / 0.6);
+}
+
+.stage-number {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  font-family: "Galmuri11", sans-serif;
+  font-size: 24px;
+  color: #8fa3bd;
+  background: var(--night);
+}
+
+.stage-item.is-done .stage-number {
+  color: #2b1a08;
+  background: var(--lamp);
+}
+
+.stage-part {
+  display: block;
+  margin-top: 4px;
+  padding-left: 20px;
+  color: #a9bdd0;
+  background: linear-gradient(var(--edge-light), var(--edge-light)) left 4px top 6px / 8px 8px no-repeat;
+}
+
+.stage-part.is-done {
+  color: var(--crystal);
+  background-image: linear-gradient(var(--crystal), var(--crystal));
+}
+
+/* [NEW] 조작법과 결과 목록 */
+.help-list,
+.result-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 18px;
+  align-content: start;
+}
+
+.help-list dt {
+  color: var(--lamp);
+}
+
+.result-list dd {
+  text-align: right;
+}
+
+.setting-row {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.setting-row input {
+  width: 100%;
+  accent-color: var(--lamp);
+}
+
+.setting-row select {
+  padding: 8px;
+  color: var(--foam);
+  background: var(--night);
+}

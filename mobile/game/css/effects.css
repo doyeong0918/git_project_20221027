@@ -1,0 +1,20 @@
+/* =====================================================================
+   [NEW] 화면 전체 효과 - 물속, 피격
+   ===================================================================== */
+
+/* [NEW] 화면 전체 효과 */
+.screen-effect {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+}
+
+#waterOverlay {
+  background: rgb(22 92 140 / 0.38);
+}
+
+#hurtOverlay {
+  background: radial-gradient(transparent 45%, rgb(214 40 40 / 0.75));
+}

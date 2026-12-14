@@ -1,0 +1,86 @@
+/* =====================================================================
+   [NEW] 인벤토리 - 단축 칸, 가방, 만들기 목록
+   ===================================================================== */
+
+/* [NEW] 단축 칸과 가방 칸 */
+#hotbar {
+  box-shadow: 0 0 0 3px var(--edge);
+}
+
+.item-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--slot-size);
+  height: var(--slot-size);
+  cursor: pointer;
+  background: rgb(28 43 74 / 0.82);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.1);
+}
+
+.item-slot img {
+  width: 72%;
+  height: 72%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.item-slot .slot-number {
+  position: absolute;
+  left: 5px;
+  top: 4px;
+  font-family: "Galmuri11", sans-serif;
+  font-size: 12px;
+  line-height: 1;
+  color: #a9bdd0;
+}
+
+.item-slot:disabled {
+  cursor: default;
+}
+
+.item-slot .item-count {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-size: 15px;
+  line-height: 1;
+  text-shadow: 2px 0 0 var(--edge), -2px 0 0 var(--edge), 0 2px 0 var(--edge), 0 -2px 0 var(--edge);
+}
+
+.item-slot.is-selected {
+  z-index: 1;
+  background: rgb(61 92 146 / 0.92);
+  box-shadow: inset 0 0 0 3px var(--lamp), 0 0 0 3px var(--edge);
+}
+
+/* [NEW] 만들기 목록 */
+.recipe-card {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgb(16 26 48 / 0.6);
+}
+
+.recipe-card img {
+  width: 44px;
+  height: 44px;
+  image-rendering: pixelated;
+}
+
+/* [NEW] 가방의 도구 칸에는 만들기 버튼이 없습니다 */
+.recipe-card.is-tool {
+  grid-template-columns: 44px 1fr;
+}
+
+.recipe-cost {
+  margin-top: 4px;
+  word-break: keep-all; /* 낱말 중간에서 줄이 바뀌지 않게 합니다 */
+  color: #a9bdd0;
+}
+
+.recipe-cost .is-missing {
+  color: #ff9b91;
+}

@@ -1,0 +1,55 @@
+/* =====================================================================
+   [NEW] 터치 조작 - 조이스틱과 버튼
+   ===================================================================== */
+
+/* [NEW] 터치 조작 */
+#joystick {
+  position: absolute;
+  left: 22px;
+  bottom: 118px;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background: rgb(16 26 48 / 0.4);
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.28);
+  touch-action: none;
+}
+
+#joystickKnob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px;
+  border-radius: 50%;
+  background: rgb(234 244 242 / 0.7);
+}
+
+.touch-button {
+  position: absolute;
+  right: 24px;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  color: var(--foam);
+  background: rgb(16 26 48 / 0.5);
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.28);
+  touch-action: none;
+}
+
+#jumpButton {
+  bottom: 122px;
+}
+
+#bagButton {
+  bottom: 204px;
+}
+
+.jump-mark {
+  display: block;
+  width: 0;
+  margin: auto;
+  border-inline: 12px solid transparent;
+  border-bottom: 16px solid var(--foam);
+}

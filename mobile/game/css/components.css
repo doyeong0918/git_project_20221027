@@ -1,0 +1,65 @@
+/* =====================================================================
+   [NEW] 공통 부품 - 픽셀 패널과 버튼
+   ===================================================================== */
+
+/* [NEW] 픽셀 패널: 모서리 한 칸이 빠진 테두리를 그림자로 만듭니다 */
+.pixel-panel {
+  background: rgb(16 26 48 / 0.86);
+  box-shadow:
+    0 -3px 0 var(--edge), 0 3px 0 var(--edge),
+    -3px 0 0 var(--edge), 3px 0 0 var(--edge),
+    inset 0 3px 0 rgb(255 255 255 / 0.08);
+}
+
+.menu-panel {
+  background: var(--deep);
+  max-height: 88vh;
+  overflow-y: auto;
+  scrollbar-color: var(--edge-light) transparent;
+}
+
+/* [NEW] 픽셀 버튼 */
+.pixel-button {
+  position: relative;
+  cursor: pointer;
+  color: var(--foam);
+  background: #2f4874;
+  box-shadow:
+    0 -3px 0 var(--edge), 0 3px 0 var(--edge),
+    -3px 0 0 var(--edge), 3px 0 0 var(--edge),
+    inset 0 3px 0 rgb(255 255 255 / 0.18),
+    inset 0 -4px 0 rgb(0 0 0 / 0.28);
+  transition: background-color 0.12s;
+}
+
+.pixel-button:hover {
+  background: #3d5c92;
+}
+
+.pixel-button:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 -3px 0 var(--edge), 0 3px 0 var(--edge),
+    -3px 0 0 var(--edge), 3px 0 0 var(--edge),
+    inset 0 4px 0 rgb(0 0 0 / 0.28);
+}
+
+.pixel-button.is-primary {
+  color: #2b1a08;
+  background: var(--lamp);
+}
+
+.pixel-button.is-primary:hover {
+  background: #ffe08a;
+}
+
+.pixel-button:disabled {
+  cursor: not-allowed;
+  color: #8fa3bd;
+  background: #26385a;
+}
+
+:focus-visible {
+  outline: 3px solid var(--crystal);
+  outline-offset: 4px;
+}

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#101a30">
+  <title>블록섬 등대지기</title>
+
+  <!-- [NEW] 글꼴: Galmuri(한글 픽셀 폰트) / 등장 효과: Animate.css -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css">
+
+  <!-- [NEW] 게임 전용 디자인: css 폴더의 파일을 기능별로 불러옵니다. responsive.css는 항상 마지막이어야 합니다 -->
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/screens.css">
+  <link rel="stylesheet" href="css/hud.css">
+  <link rel="stylesheet" href="css/inventory.css">
+  <link rel="stylesheet" href="css/menus.css">
+  <link rel="stylesheet" href="css/effects.css">
+  <link rel="stylesheet" href="css/touch.css">
+  <link rel="stylesheet" href="css/responsive.css">
+
+  <!-- [NEW] Tailwind CSS v4: 브라우저에서 바로 동작하는 버전이라 설치가 필요 없습니다 -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Galmuri14", "Malgun Gothic", sans-serif;
+      --font-title: "Galmuri11", "Malgun Gothic", sans-serif;
+      --color-night: #101a30;   /* 밤바다 남색 */
+      --color-deep: #1c2b4a;    /* 패널 안쪽 */
+      --color-foam: #eaf4f2;    /* 파도 거품(글자) */
+      --color-mist: #a9bdd0;    /* 보조 글자 */
+      --color-lamp: #ffcf5a;    /* 등대 불빛 */
+      --color-crystal: #6ff0dc; /* 별수정 */
+      --color-coral: #ff6b5e;   /* 체력·경고 */
+    }
+  </style>
+</head>
+<body>
+  <!-- [NEW] 3D 장면: Three.js가 이 canvas에 그림을 그립니다 -->
+  <canvas id="gameCanvas" aria-label="블록섬 3D 게임 화면"></canvas>
+
+  <!-- [NEW] 화면 전체 효과(물속, 피격) -->
+  <div id="waterOverlay" class="screen-effect"></div>
+  <div id="hurtOverlay" class="screen-effect"></div>
+
+  <!-- ==================== [NEW] 게임 중 화면(HUD) ==================== -->
+  <div id="hud" class="is-hidden pointer-events-none fixed inset-0 z-10 font-sans text-[15px] text-foam">
+    <div id="crosshair"></div>
+    <p id="interactionHint" class="hud-text is-hidden absolute left-1/2 top-[56%] w-max max-w-[86vw] -translate-x-1/2 text-center break-keep"></p>
+
+    <!-- 왼쪽 위: 지금 할 일 -->
+    <section id="objectivePanel" class="pixel-panel absolute left-4 right-4 top-[72px] px-3 py-2.5 md:right-auto md:top-4 md:max-w-[300px]">
+      <p id="objectiveText" class="leading-snug break-keep"></p>
+      <div id="crystalStatus" class="mt-2 flex items-center gap-3">
+        <div id="crystalPips" class="flex gap-1" role="img" aria-label="등대에 넣은 별수정"></div>
+        <div id="crystalRadar" class="flex items-end gap-0.5" title="별수정에 가까울수록 막대가 늘어나요"></div>
+      </div>
+    </section>
+
+    <!-- 오른쪽 위: 날짜, 등대 방향, 메뉴 -->
+    <div class="absolute left-4 right-4 top-4 flex items-start justify-between gap-3 md:left-auto">
+      <div class="pixel-panel flex items-center gap-3 px-3 py-2">
+        <span class="flex items-center gap-1.5" title="달성한 로드맵 단계"><span class="text-mist">단계</span><span id="stageCount"></span></span>
+        <span class="flex items-center gap-2"><img id="timeIcon" class="pixel-image h-6 w-6" alt=""><span id="dayText"></span></span>
+        <span class="flex items-center gap-1.5" title="등대 방향과 거리"><span id="compassArrow"></span><span id="compassText" class="min-w-[3ch] tabular-nums"></span></span>
+      </div>
+      <button id="pauseButton" class="pixel-button pointer-events-auto h-10 w-10" aria-label="일시정지"><span class="pause-mark"></span></button>
+    </div>
+
+    <div id="toastArea" class="absolute left-1/2 top-44 flex w-[min(92vw,460px)] md:top-24 -translate-x-1/2 flex-col items-center gap-3" role="status" aria-live="polite"></div>
+
+    <!-- 아래: 체력과 단축 칸 -->
+    <div id="bottomBar" class="absolute bottom-4 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2">
+      <p id="itemName" class="hud-text h-5"></p>
+      <div class="flex w-full items-center justify-between gap-4 px-1">
+        <!-- [10단계] 체력바 -->
+        <div id="healthBar" role="meter" aria-label="체력" aria-valuemin="0" aria-valuemax="20"><div id="healthFill"></div><span id="healthText"></span></div>
+        <div id="toolIcons" class="flex gap-1"></div>
+      </div>
+      <div id="hotbar" class="pointer-events-auto flex"></div>
+    </div>
+
+    <!-- 터치 기기용 조작 버튼 -->
+    <div id="touchControls" class="is-hidden">
+      <div id="joystick" class="pointer-events-auto"><div id="joystickKnob"></div></div>
+      <button id="jumpButton" class="touch-button pointer-events-auto" aria-label="점프"><span class="jump-mark"></span></button>
+      <button id="bagButton" class="touch-button pointer-events-auto">가방</button>
+    </div>
+  </div>
+
+  <!-- ==================== [NEW] 불러오는 화면 ==================== -->
+  <section id="loadingScreen" class="menu-screen">
+    <div class="loading-box">
+      <p id="loadingText">게임을 불러오는 중이에요</p>
+      <div class="loading-track"><div id="loadingBar"></div></div>
+    </div>
+  </section>
+
+  <!-- ==================== [NEW] 시작 화면 ==================== -->
+  <section id="titleScreen" class="is-hidden fixed inset-0 z-20 flex flex-col justify-between p-6 font-sans text-foam sm:p-12">
+    <div class="title-shade"></div>
+    <header class="animate__animated animate__fadeInDown relative">
+      <h1 class="game-logo font-title font-bold"><span>블록섬</span><span class="text-lamp">등대지기</span></h1>
+      <p class="hud-text mt-5 max-w-[24em] text-[15px] leading-relaxed break-keep">불 꺼진 등대에 별수정 다섯 개를 채워 섬의 밤을 되찾으세요.</p>
+    </header>
+    <nav class="animate__animated animate__fadeInUp relative flex w-full max-w-[280px] flex-col gap-4">
+      <button id="continueButton" class="pixel-button is-primary is-hidden px-5 py-3 text-left">이어하기<small id="continueInfo" class="mt-1 block text-[12px] opacity-75"></small></button>
+      <button id="adventureButton" class="pixel-button is-primary px-5 py-3 text-left">모험 시작</button>
+      <button id="creativeButton" class="pixel-button px-5 py-3 text-left">자유 건축</button>
+      <button id="helpButton" class="pixel-button px-5 py-3 text-left">조작법</button>
+    </nav>
+  </section>
+
+  <!-- ==================== [NEW] 가방과 만들기 ==================== -->
+  <section id="bagScreen" class="menu-screen is-hidden font-sans text-[15px] text-foam">
+    <div class="pixel-panel menu-panel w-[min(94vw,720px)] p-5 sm:p-6">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 id="bagTitle" class="font-title text-2xl font-bold">가방</h2>
+        <button id="closeBagButton" class="pixel-button px-4 py-2">닫기</button>
+      </div>
+      <p id="bagGuide" class="mb-3 text-mist break-keep"></p>
+      <div id="bagGrid" class="mb-5 flex flex-wrap gap-2"></div>
+      <!-- [NEW] 만든 도구 -->
+      <div id="toolSection" class="is-hidden mb-5">
+        <h3 class="mb-3 font-title text-2xl font-bold">도구</h3>
+        <div id="bagTools" class="grid gap-3 sm:grid-cols-2"></div>
+      </div>
+      <div id="craftSection">
+        <h3 class="mb-3 font-title text-2xl font-bold">만들기</h3>
+        <div id="recipeList" class="grid gap-3 sm:grid-cols-2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== [NEW] 일시정지 ==================== -->
+  <section id="pauseScreen" class="menu-screen is-hidden font-sans text-[15px] text-foam">
+    <div class="pixel-panel menu-panel flex w-[min(92vw,380px)] flex-col gap-4 p-6">
+      <h2 class="font-title text-2xl font-bold">잠시 멈춤</h2>
+      <button id="resumeButton" class="pixel-button is-primary px-5 py-3">계속하기</button>
+      <label class="setting-row">소리 크기<input id="volumeInput" type="range" min="0" max="100"></label>
+      <label class="setting-row">시점 속도<input id="sensitivityInput" type="range" min="20" max="200"></label>
+      <label class="setting-row">화질
+        <select id="qualityInput"><option value="1">가볍게</option><option value="1.5">보통</option><option value="2">선명하게</option></select>
+      </label>
+      <button id="pauseStageButton" class="pixel-button px-5 py-3">10단계 달성표</button>
+      <button id="pauseHelpButton" class="pixel-button px-5 py-3">조작법</button>
+      <button id="exitButton" class="pixel-button px-5 py-3">저장하고 나가기</button>
+    </div>
+  </section>
+
+  <!-- ==================== [NEW] 조작법 ==================== -->
+  <section id="helpScreen" class="menu-screen is-overlay is-hidden font-sans text-[15px] text-foam">
+    <div class="pixel-panel menu-panel w-[min(94vw,640px)] p-6">
+      <h2 class="mb-4 font-title text-2xl font-bold">조작법</h2>
+      <div class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+        <dl class="help-list">
+          <dt>W A S D</dt><dd>이동</dd>
+          <dt>Space</dt><dd>점프, 헤엄</dd>
+          <dt>Shift</dt><dd>달리기</dd>
+          <dt>왼쪽 클릭</dt><dd>캐기, 공격</dd>
+          <dt>오른쪽 클릭</dt><dd>놓기, 사용</dd>
+          <dt>1–9, 휠</dt><dd>칸 고르기</dd>
+          <dt>E</dt><dd>가방, 만들기</dd>
+          <dt>Esc</dt><dd>일시정지</dd>
+        </dl>
+        <div class="space-y-3 leading-relaxed text-mist break-keep">
+          <p><b class="text-foam">터치</b><br>왼쪽 원으로 이동, 화면을 끌어 둘러보기, 짧게 눌러 놓기, 길게 눌러 캐기.</p>
+          <p><b class="text-foam">자유 건축</b><br>Space를 두 번 눌러 날고, Shift로 내려와요. 터치는 점프를 두 번 누르고, 보는 방향으로 오르내려요.</p>
+          <!-- [NEW] 폭죽 사용법 -->
+          <p><b class="text-foam">폭죽</b><br>하늘을 보고 쓰면 날아오르고, 땅을 보고 쓰면 쏘아 올려요. 나는 동안에는 보는 쪽으로 가고, 활공해서 내리면 다치지 않아요.</p>
+          <p><b class="text-foam">밤과 동굴</b><br>어두운 곳에는 좀비가 나와요. 횃불을 놓으면 막을 수 있어요.</p>
+        </div>
+      </div>
+      <button id="closeHelpButton" class="pixel-button is-primary mt-6 w-full px-5 py-3">알겠어요</button>
+    </div>
+  </section>
+
+  <!-- ==================== [NEW] 로드맵 10단계 달성표 ==================== -->
+  <section id="stageScreen" class="menu-screen is-overlay is-hidden font-sans text-[15px] text-foam">
+    <div class="pixel-panel menu-panel w-[min(94vw,760px)] p-6">
+      <h2 class="font-title text-2xl font-bold">10단계 달성표</h2>
+      <p id="stageSummary" class="mb-5 mt-2 text-mist break-keep"></p>
+      <ol id="stageList" class="grid gap-3 sm:grid-cols-2"></ol>
+      <button id="closeStageButton" class="pixel-button is-primary mt-6 w-full px-5 py-3">닫기</button>
+    </div>
+  </section>
+
+  <!-- ==================== [NEW] 쓰러짐(게임 오버) ==================== -->
+  <section id="deathScreen" class="menu-screen is-hidden font-sans text-[15px] text-foam">
+    <div class="pixel-panel menu-panel flex w-[min(92vw,380px)] flex-col gap-4 p-6">
+      <h2 class="font-title text-2xl font-bold text-coral">쓰러졌어요</h2>
+      <p id="deathText" class="leading-relaxed text-mist break-keep"></p>
+      <button id="respawnButton" class="pixel-button is-primary px-5 py-3">등대에서 다시 일어나기</button>
+      <button id="deathRestartButton" class="pixel-button px-5 py-3">새 섬에서 처음부터</button>
+    </div>
+  </section>
+
+  <!-- ==================== [NEW] 등대를 밝힌 결과 ==================== -->
+  <section id="resultScreen" class="menu-screen is-result is-hidden font-sans text-[15px] text-foam">
+    <div class="pixel-panel menu-panel flex w-[min(92vw,420px)] flex-col gap-4 p-6">
+      <h2 class="font-title text-2xl font-bold text-lamp">등대가 다시 빛나요</h2>
+      <p class="leading-relaxed text-mist break-keep">이제 땅 위에는 좀비가 찾아오지 않아요.</p>
+      <dl id="resultList" class="result-list"></dl>
+      <button id="keepPlayingButton" class="pixel-button is-primary px-5 py-3">섬에 더 머무르기</button>
+      <button id="resultTitleButton" class="pixel-button px-5 py-3">시작 화면으로</button>
+    </div>
+  </section>
+
+  <!-- [NEW] GSAP: UI와 카메라 연출용 애니메이션 라이브러리 -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+
+  <!-- [NEW] "three"라는 이름을 실제 CDN 주소로 연결합니다 -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <!-- [NEW] Three.js를 먼저 불러온 다음 js 폴더의 파일을 순서대로 실행합니다.
+       앞 파일에서 만든 값을 뒤 파일이 사용하므로 순서를 바꾸면 안 됩니다.
+       일반 스크립트로 불러오기 때문에 index.html을 더블클릭해도 실행됩니다. -->
+  <script type="module">
+    const GAME_FILES = [
+      "config",     // 설정값과 작은 도구 함수
+      "textures",   // 픽셀 텍스처
+      "blocks",     // 블록 종류, 만들기 목록
+      "icons",      // 아이콘
+      "scene",      // 장면, 카메라, 하늘, 재질
+      "models",     // 상자 모형
+      "terrain",    // 산, 계곡, 동굴, 등대
+      "chunks",     // 무한 지형
+      "lighting",   // 빛 계산, 블록 바꾸기
+      "chunkMesh",  // 지형을 화면에 그릴 모양으로 변환
+      "gameState",  // 진행 상태, 10단계 달성 조건
+      "sound",      // 효과음, 음악
+      "sky",        // 낮과 밤, 구름, 등대 빛줄기
+      "player",     // 중력, 점프, 체력
+      "effects",    // 파편, 떨어진 블록
+      "firework",   // [NEW] 폭죽 비행, 불꽃놀이
+      "mobs",       // 좀비, 양
+      "building",   // 블록 캐기와 놓기, 손
+      "save",       // 저장, 설정
+      "ui",         // 화면 표시
+      "input",      // 키보드, 마우스, 터치
+      "main",       // 게임 시작과 반복 실행
+    ];
+    const loadScript = (name) => new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = `js/${name}.js`;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error(`js/${name}.js 파일을 찾지 못했습니다.`));
+      document.body.append(script);
+    });
+
+    try {
+      const [three, noise] = await Promise.all([
+        import("three"),
+        import("three/addons/math/SimplexNoise.js"),
+      ]);
+      window.THREE = three;
+      window.SimplexNoise = noise.SimplexNoise;
+      if (!window.gsap) throw new Error("GSAP을 불러오지 못했습니다.");
+
+      for (const name of GAME_FILES) await loadScript(name);
+    } catch (error) {
+      console.error(error);
+      document.getElementById("loadingText").textContent =
+        "게임 파일을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.";
+    }
+  </script>
+</body>
+</html>

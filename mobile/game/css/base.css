@@ -1,0 +1,54 @@
+/* =====================================================================
+   [NEW] 기본 설정 - 색, 글꼴, 3D 화면, 공통 보조 클래스
+   ===================================================================== */
+
+/* [NEW] 자주 쓰는 색을 한곳에 모았습니다 */
+:root {
+  --night: #101a30;
+  --deep: #1c2b4a;
+  --edge: #070c18;
+  --edge-light: #3d5580;
+  --foam: #eaf4f2;
+  --lamp: #ffcf5a;
+  --lamp-dark: #b9772a;
+  --crystal: #6ff0dc;
+  --coral: #ff6b5e;
+  --slot-size: 52px;
+}
+
+/* [NEW] 기본 화면 */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--night);
+  color: var(--foam);
+  font-family: "Galmuri14", "Malgun Gothic", sans-serif;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#gameCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none; /* 터치로 시점을 돌릴 때 페이지가 움직이지 않게 합니다 */
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+.pixel-image {
+  image-rendering: pixelated;
+}
+
+/* [NEW] 3D 장면 위에서도 읽히는 글자 */
+.hud-text {
+  text-shadow: 0 2px 0 var(--edge), 0 0 6px rgb(7 12 24 / 0.7);
+}

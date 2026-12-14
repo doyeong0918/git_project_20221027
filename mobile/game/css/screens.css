@@ -1,0 +1,82 @@
+/* =====================================================================
+   [NEW] 전체 화면 - 메뉴 배경, 불러오기, 시작 화면, 결과 화면
+   ===================================================================== */
+
+/* [NEW] 메뉴 화면 공통 배경 */
+.menu-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgb(7 12 24 / 0.6);
+}
+
+/* 다른 메뉴 위에 겹쳐 여는 화면 */
+.menu-screen.is-overlay {
+  z-index: 40;
+}
+
+/* 결과 화면은 등대 빛줄기가 보이도록 아래쪽에 둡니다 */
+.menu-screen.is-result {
+  place-items: end center;
+  padding-bottom: 5vh;
+  background: linear-gradient(transparent 30%, rgb(7 12 24 / 0.7));
+}
+
+/* 넓은 화면에서는 오른쪽에 두어 등대를 가리지 않습니다 */
+@media (min-width: 900px) {
+  .menu-screen.is-result {
+    place-items: center end;
+    padding: 12px 7vw;
+    background: none;
+  }
+}
+
+/* [NEW] 불러오는 화면 */
+#loadingScreen {
+  z-index: 50;
+  background: var(--night);
+}
+
+.loading-box {
+  width: min(80vw, 320px);
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.loading-track {
+  height: 12px;
+  margin-top: 16px;
+  background: var(--edge);
+  box-shadow: 0 0 0 3px var(--edge-light);
+}
+
+#loadingBar {
+  width: 0;
+  height: 100%;
+  background: var(--lamp);
+}
+
+/* [NEW] 시작 화면 */
+.title-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(10 16 34 / 0.78), rgb(10 16 34 / 0.25) 45%, transparent 65%);
+}
+
+.game-logo {
+  display: flex;
+  flex-direction: column;
+  font-size: 48px; /* Galmuri11은 12px의 배수일 때 가장 또렷합니다 */
+  line-height: 1.12;
+  text-shadow: 0 4px 0 var(--edge), 4px 4px 0 var(--edge);
+}
+
+@media (min-width: 640px) and (min-height: 620px) {
+  .game-logo {
+    font-size: 84px;
+  }
+}
